@@ -1,0 +1,25 @@
+# 本地数据库与数据（含测试/真实报表数据，不上传）
+data/
+*.db
+*.sqlite
+*.sqlite3
+
+# Streamlit 密钥（本地 secrets，云端在 App Settings 填）
+.streamlit/secrets.toml
+
+# Python 缓存
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# 虚拟环境
+.venv/
+venv/
+env/
+
+# IDE / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
