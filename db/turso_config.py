@@ -36,6 +36,18 @@ def turso_configured() -> bool:
     return bool(os.environ.get("TURSO_DATABASE_URL") and os.environ.get("TURSO_AUTH_TOKEN"))
 
 
+def list_turso_users() -> list[str]:
+    """返回 Secrets（或环境变量）里配置了数据库的用户 ID 列表。"""
+    turso = _secrets_turso()
+    if turso:
+        databases = _to_plain_dict(turso.get("databases", {}))
+        if databases:
+            return [str(k) for k in databases.keys()]
+    if os.environ.get("TURSO_DATABASE_URL"):
+        return [os.environ.get("ABA_USER_ID", "default")]
+    return []
+
+
 def turso_http_base_url(url: str) -> str:
     """libsql://... → https://..."""
     url = str(url).strip().rstrip("/")

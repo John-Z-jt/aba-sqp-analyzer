@@ -39,7 +39,20 @@ def get_current_user_id() -> str:
             return str(uid).strip()
     except Exception:
         pass
-    return os.environ.get("ABA_USER_ID", DEFAULT_USER)
+    uid = os.environ.get("ABA_USER_ID", DEFAULT_USER)
+
+    # Turso 云端：默认用户若不在 Secrets 配置的账号里，自动选第一个已配置账号，
+    # 避免首次打开时因 "default" 无凭据而崩溃。延迟导入避免循环依赖。
+    if uid == DEFAULT_USER:
+        try:
+            from db.turso_config import list_turso_users
+
+            users = list_turso_users()
+            if users and DEFAULT_USER not in users:
+                return users[0]
+        except Exception:
+            pass
+    return uid
 
 
 def get_user_data_dir(user_id: str | None = None) -> Path:

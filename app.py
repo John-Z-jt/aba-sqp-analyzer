@@ -12,7 +12,7 @@ import streamlit as st
 
 from auth.user_context import get_current_user_id, set_current_user_id
 from db.database import init_db
-from db.turso_config import turso_configured
+from db.turso_config import list_turso_users, turso_configured
 from sqp.columns import LABELS_ZH
 from sqp.loader import read_sqp_file
 from sqp.processor import clean_sqp_report, diagnose_columns
@@ -43,11 +43,21 @@ def main():
 
     with st.sidebar:
         st.header("设置")
-        user = st.text_input("使用者 ID", value=get_current_user_id())
+        configured_users = list_turso_users()
+        if turso_configured() and configured_users:
+            # 云端：下拉选择已配置账号，避免手输拼错
+            current = get_current_user_id()
+            idx = configured_users.index(current) if current in configured_users else 0
+            user = st.selectbox("使用者 ID", options=configured_users, index=idx)
+        else:
+            # 本地：自由输入
+            user = st.text_input("使用者 ID", value=get_current_user_id())
         if user and user != get_current_user_id():
             set_current_user_id(user)
             st.rerun()
-        st.caption(f"存储：{'Turso 云端' if turso_configured() else '本地 SQLite'} · 用户：{user}")
+        st.caption(
+            f"存储：{'Turso 云端' if turso_configured() else '本地 SQLite'} · 用户：{user}"
+        )
 
     tab_upload, tab_compare, tab_manage = st.tabs(["上传报表", "周对比", "数据管理"])
 
