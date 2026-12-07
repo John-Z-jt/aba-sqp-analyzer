@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT))
 import pandas as pd  # noqa: E402
 
 from sqp.processor import clean_sqp_report, diagnose_columns  # noqa: E402
-from sqp.storage import ingest_sqp_upload, list_periods, query_weekly  # noqa: E402
+from sqp.storage import filter_by_keyword, ingest_sqp_upload, list_periods, query_weekly  # noqa: E402
 
 
 def test_official_chinese():
@@ -145,7 +145,33 @@ def test_real_export():
     return cleaned, meta
 
 
+def test_keyword_filter():
+    """精准/包含筛选：多词、大小写、正则特殊字符。"""
+    df = pd.DataFrame({
+        "search_query": ["dahua camera", "dahua cameras", "DAHUA CAMERA", "ptz camera", "unifi ptz"],
+    })
+    # 包含：子串命中，大小写不敏感
+    r = filter_by_keyword(df, "camera", mode="包含")
+    assert set(r["search_query"]) == {"dahua camera", "dahua cameras", "DAHUA CAMERA", "ptz camera"}, "包含匹配错"
+    # 精准：完全相等（大小写不敏感），不会带出复数形式
+    r = filter_by_keyword(df, "dahua camera", mode="精准")
+    assert set(r["search_query"]) == {"dahua camera", "DAHUA CAMERA"}, "精准匹配错"
+    # 多词（逗号/空格分隔），命中任一
+    r = filter_by_keyword(df, "dahua camera, unifi ptz", mode="精准")
+    assert set(r["search_query"]) == {"dahua camera", "DAHUA CAMERA", "unifi ptz"}, "多词精准错"
+    r = filter_by_keyword(df, "cameras;ptz", mode="包含")
+    assert set(r["search_query"]) == {"dahua cameras", "ptz camera", "unifi ptz"}, "多词包含错"
+    # 正则特殊字符当作普通字符（不能当正则解析）
+    df2 = pd.DataFrame({"search_query": ["a.b", "axb", "c+d", "cd"]})
+    r = filter_by_keyword(df2, "a.b", mode="包含")
+    assert list(r["search_query"]) == ["a.b"], "正则字符未转义"
+    # 空关键词返回全部
+    assert len(filter_by_keyword(df, "  ", mode="精准")) == len(df), "空筛选应返回全部"
+    print("[筛选] 精准/包含/多词/大小写/转义 ✓")
+
+
 if __name__ == "__main__":
+    test_keyword_filter()
     c1 = test_official_chinese()
     c2 = test_skill_sample()
     real = test_real_export()

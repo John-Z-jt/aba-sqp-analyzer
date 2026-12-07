@@ -192,6 +192,34 @@ def delete_upload(upload_id: int) -> int:
     return 1
 
 
+def filter_by_keyword(
+    df: pd.DataFrame, keyword: str, mode: str = "包含"
+) -> pd.DataFrame:
+    """按搜索词筛选。mode='精准' 完全相等（大小写不敏感），'包含' 子串匹配。
+
+    keyword 支持多个词，用逗号/中文逗号/分号/换行分隔（不能用空格——搜索词本身带空格），
+    命中任意一个即保留。精准模式用于词多时锁定个别词，避免包含匹配带出一堆相似词。
+    """
+    if not keyword or not keyword.strip():
+        return df
+    import re
+
+    terms = [
+        t.strip().lower()
+        for t in re.split(r"[,，;；\n\r]+", keyword.strip())
+        if t.strip()
+    ]
+    if not terms:
+        return df
+    col = df["search_query"].fillna("").astype(str)
+    if mode == "精准":
+        mask = col.str.strip().str.lower().isin(terms)
+    else:
+        pattern = "|".join(re.escape(t) for t in terms)
+        mask = col.str.contains(pattern, case=False, na=False, regex=True)
+    return df[mask]
+
+
 def delete_period(period_start: str, period_end: str | None = None) -> int:
     """删除某周期的全部数据（含批次），返回删除的批次数。"""
     init_db()

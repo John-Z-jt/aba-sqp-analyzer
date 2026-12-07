@@ -18,6 +18,7 @@ from sqp.loader import read_sqp_file
 from sqp.processor import clean_sqp_report, diagnose_columns
 from sqp.storage import (
     delete_upload,
+    filter_by_keyword,
     ingest_sqp_upload,
     list_asins,
     list_periods,
@@ -169,13 +170,23 @@ def main():
             st.warning("请至少选择一个周期")
             st.stop()
 
-        keyword = st.text_input("筛选搜索词（包含匹配，留空看全部）", value="")
+        kw_col, mode_col = st.columns([3, 1])
+        with kw_col:
+            keyword = st.text_input(
+                "筛选搜索词（留空看全部）",
+                value="",
+                help="多个词用逗号/分号分隔，命中任意一个即可（搜索词含空格，不要用空格分隔）",
+            )
+        with mode_col:
+            match_mode = st.radio(
+                "匹配模式", ["包含", "精准"], horizontal=True,
+                help="包含=子串匹配；精准=完全相等（大小写不敏感）",
+            )
         df = query_weekly(selected_periods, asin=asin)
         if df.empty:
             st.info("所选周期没有数据")
             st.stop()
-        if keyword.strip():
-            df = df[df["search_query"].str.contains(keyword.strip(), case=False, na=False)]
+        df = filter_by_keyword(df, keyword, mode=match_mode)
 
         st.caption(f"共 {len(df)} 个搜索词 · {len(selected_periods)} 个周期")
 
