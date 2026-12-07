@@ -70,7 +70,8 @@ def _parse_meta(line: str) -> dict[str, str]:
     """从元数据行里抠出 ASIN、周起止、报告日期。"""
     meta: dict[str, str] = {}
 
-    m = re.search(r'ASIN\s*或商品\s*=\s*\["([^"]+)"\]', line)
+    # 亚马逊导出有两种写法：ASIN=["xxx"] 和 ASIN或商品=["xxx"]，都要兼容
+    m = re.search(r'ASIN(?:\s*或商品)?\s*=\s*\["([^"]+)"\]', line)
     if m:
         meta["asin"] = m.group(1).strip()
 
